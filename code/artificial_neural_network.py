@@ -14,9 +14,16 @@ from churn_data import FEATURES, TARGET, load_dataset, make_preprocessor, split_
 from churn_evaluation import THRESHOLD, ChurnExperiment, evaluate
 from churn_figures import FigureWriter
 from churn_models import MODEL_FACTORIES
+from churn_pytorch import make_pytorch_search
 
 HERE = Path(__file__).resolve().parent
 VALIDATION_PROBE_THRESHOLD = 0.30
+MODEL_PACKAGES = {
+    "ann": ("tensorflow", "keras"),
+    "pytorch-ann": ("torch",),
+    "pytorch-ensemble": ("torch",),
+    "xgboost": ("xgboost",),
+}
 EXAMPLE = {
     "Geography": "France", "CreditScore": 600, "Gender": "Male", "Age": 40,
     "Tenure": 3, "Balance": 60000, "NumOfProducts": 2, "HasCrCard": 1,
@@ -32,7 +39,13 @@ def main() -> None:
     parser.add_argument("--models", nargs="+", choices=[name for name in MODEL_FACTORIES if name != "majority"],
                         default=["ann", "random-forest"], help="The majority baseline always runs.")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--tune-pytorch", action="store_true",
+                        help="Select PyTorch ANN settings by cross-validation within the training partition.")
+    parser.add_argument("--one-hot-products", action="store_true",
+                        help="Encode product count as categories for the PyTorch ANN.")
     args = parser.parse_args()
+    if (args.tune_pytorch or args.one_hot_products) and "pytorch-ann" not in args.models:
+        parser.error("--tune-pytorch and --one-hot-products require --models pytorch-ann")
     if (args.output / "metrics.json").exists():
         parser.error("Output already contains metrics.json; choose a new --output directory to preserve run provenance.")
 
@@ -73,11 +86,38 @@ def main() -> None:
     for name in dict.fromkeys(["majority", *args.models]):
         print(f"Training {name}", flush=True)
         classifier = MODEL_FACTORIES[name](args.seed)
-        results["model_parameters"][name] = classifier.get_params()
-        for package in (["tensorflow", "keras"] if name == "ann" else ["xgboost"] if name == "xgboost" else []):
+        for package in MODEL_PACKAGES.get(name, ()):
             results["provenance"]["versions"][package] = version(package)
-        experiment = ChurnExperiment(make_preprocessor(), classifier)
-        experiment.fit(splits["train"])
+        product_categories = name == "pytorch-ann" and args.one_hot_products
+        experiment = ChurnExperiment(make_preprocessor(one_hot_products=product_categories), classifier)
+        if name == "pytorch-ann":
+            results["pytorch_preprocessing"] = {
+                "NumOfProducts": "one-hot" if product_categories else "numeric",
+            }
+        if name == "pytorch-ann" and args.tune_pytorch:
+            print("Tuning PyTorch ANN on three stratified folds of the training partition", flush=True)
+            search = make_pytorch_search(experiment.pipeline, args.seed)
+            training = splits["train"]
+            search.fit(training[FEATURES], training[TARGET])
+            experiment.pipeline = search.best_estimator_
+            classifier = experiment.pipeline.named_steps["classifier"]
+            results["pytorch_tuning"] = {
+                "scoring": search.scoring,
+                "folds": search.n_splits_,
+                "selected_index": int(search.best_index_),
+                "candidates": [
+                    {"overrides": params, "mean_average_precision": float(mean),
+                     "std_average_precision": float(std)}
+                    for params, mean, std in zip(
+                        search.cv_results_["params"],
+                        search.cv_results_["mean_test_score"],
+                        search.cv_results_["std_test_score"],
+                    )
+                ],
+            }
+        else:
+            experiment.fit(splits["train"])
+        results["model_parameters"][name] = classifier.get_params()
         validation_labels = splits["validation"][TARGET]
         validation_scores = experiment.score(splits["validation"])
         scores_by_split["validation"][name] = validation_scores
@@ -92,8 +132,9 @@ def main() -> None:
         results["example_churn_probability"][name] = example_score
         joblib.dump(experiment.pipeline, model_dir / f"{name}.joblib", compress=3)
         if hasattr(classifier, "training_loss_"):
-            results["ann_training_loss"] = classifier.training_loss_
-            figures.training_loss(classifier.training_loss_)
+            loss_name = "pytorch_ann_training_loss" if name == "pytorch-ann" else "ann_training_loss"
+            results[loss_name] = classifier.training_loss_
+            figures.training_loss(classifier.training_loss_, loss_name)
 
     for split, scores in scores_by_split.items():
         metrics = results["metrics"][split]

@@ -11,7 +11,13 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import precision_recall_curve
 
-LABELS = {"majority": "Majority baseline", "ann": "ANN", "random-forest": "Random forest"}
+LABELS = {
+    "majority": "Majority baseline",
+    "ann": "ANN",
+    "pytorch-ann": "PyTorch ANN",
+    "pytorch-ensemble": "PyTorch ensemble",
+    "random-forest": "Random forest",
+}
 
 
 class FigureWriter:
@@ -65,9 +71,9 @@ class FigureWriter:
         axes[0, 0].set_ylabel("Actual")
         self._save(fig, f"{split}_confusion_matrices")
 
-    def training_loss(self, loss: list[float]) -> None:
+    def training_loss(self, loss: list[float], filename: str = "ann_training_loss") -> None:
         fig, ax = plt.subplots(figsize=(4.35, 2.75), layout="constrained")
         ax.plot(range(1, len(loss) + 1), loss, color="#235E82", linewidth=1.75)
         ax.set(xlabel="Epoch", ylabel="Training binary cross-entropy")
         ax.grid(alpha=0.22)
-        self._save(fig, "ann_training_loss")
+        self._save(fig, filename)

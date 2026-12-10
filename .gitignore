@@ -12,3 +12,5 @@ results-extension/models/
 results-ann-check/models/
 results-extension/*.csv
 results-ann-check/*.csv
+results-pytorch-*/models/
+results-pytorch-*/*.csv

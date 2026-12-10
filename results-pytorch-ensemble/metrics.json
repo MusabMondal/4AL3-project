@@ -1,0 +1,157 @@
+{
+  "provenance": {
+    "python": "3.12.16",
+    "data_sha256": "3996cd1fa372e0db0cd9c0ebac35bbd4e8e3c65fb942bb010c826e7b1eeef0a0",
+    "versions": {
+      "numpy": "2.5.5",
+      "pandas": "2.3.3",
+      "scikit-learn": "1.8.0",
+      "matplotlib": "3.10.8",
+      "torch": "2.15.0"
+    },
+    "test_evaluated": false,
+    "note": "The repository's original test results were already inspected; this partition is not a fresh final holdout."
+  },
+  "seed": 0,
+  "threshold": 0.5,
+  "dataset": {
+    "rows": 10000,
+    "columns": 14,
+    "missing_cells": 0,
+    "duplicate_rows": 0,
+    "duplicate_customer_ids": 0,
+    "duplicate_predictor_rows": 0,
+    "class_counts": {
+      "0": 7963,
+      "1": 2037
+    }
+  },
+  "splits": {
+    "train": {
+      "rows": 7000,
+      "class_counts": {
+        "0": 5574,
+        "1": 1426
+      }
+    },
+    "validation": {
+      "rows": 1500,
+      "class_counts": {
+        "0": 1194,
+        "1": 306
+      }
+    },
+    "test": {
+      "rows": 1500,
+      "class_counts": {
+        "0": 1195,
+        "1": 305
+      }
+    }
+  },
+  "metrics": {
+    "validation": {
+      "majority": {
+        "accuracy": 0.796,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "average_precision": 0.204,
+        "roc_auc": 0.5,
+        "brier": 0.16238408163265303,
+        "log_loss": 0.5058980998373578,
+        "confusion_matrix": [
+          [
+            1194,
+            0
+          ],
+          [
+            306,
+            0
+          ]
+        ]
+      },
+      "pytorch-ensemble": {
+        "accuracy": 0.8646666666666667,
+        "precision": 0.7877094972067039,
+        "recall": 0.46078431372549017,
+        "f1": 0.5814432989690722,
+        "average_precision": 0.6944188959744835,
+        "roc_auc": 0.8590611007105244,
+        "brier": 0.10370035655058583,
+        "log_loss": 0.3425528080719176,
+        "confusion_matrix": [
+          [
+            1156,
+            38
+          ],
+          [
+            165,
+            141
+          ]
+        ]
+      }
+    },
+    "test": {}
+  },
+  "validation_threshold_probe": {
+    "threshold": 0.3,
+    "metrics": {
+      "majority": {
+        "accuracy": 0.796,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "average_precision": 0.204,
+        "roc_auc": 0.5,
+        "brier": 0.16238408163265303,
+        "log_loss": 0.5058980998373578,
+        "confusion_matrix": [
+          [
+            1194,
+            0
+          ],
+          [
+            306,
+            0
+          ]
+        ]
+      },
+      "pytorch-ensemble": {
+        "accuracy": 0.8393333333333334,
+        "precision": 0.6031746031746031,
+        "recall": 0.6209150326797386,
+        "f1": 0.6119162640901772,
+        "average_precision": 0.6944188959744835,
+        "roc_auc": 0.8590611007105244,
+        "brier": 0.10370035655058583,
+        "log_loss": 0.3425528080719176,
+        "confusion_matrix": [
+          [
+            1069,
+            125
+          ],
+          [
+            116,
+            190
+          ]
+        ]
+      }
+    }
+  },
+  "example_churn_probability": {
+    "majority": 0.2037142857142857,
+    "pytorch-ensemble": 0.024850359186530113
+  },
+  "model_parameters": {
+    "majority": {
+      "constant": null,
+      "random_state": null,
+      "strategy": "prior"
+    },
+    "pytorch-ensemble": {
+      "random_state": 0,
+      "size": 5
+    }
+  }
+}
