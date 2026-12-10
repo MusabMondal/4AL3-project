@@ -48,11 +48,18 @@ def split_dataset(data: pd.DataFrame, seed: int) -> dict[str, pd.DataFrame]:
     return {"train": train, "validation": validation, "test": test}
 
 
-def make_preprocessor() -> Pipeline:
-    encoder = ColumnTransformer([
+def make_preprocessor(*, one_hot_products: bool = False) -> Pipeline:
+    numeric_features = FEATURES[3:]
+    if one_hot_products:
+        numeric_features = [feature for feature in numeric_features if feature != "NumOfProducts"]
+    transformers = [
         ("geography", OneHotEncoder(handle_unknown="ignore", sparse_output=False), ["Geography"]),
         ("credit_score", "passthrough", ["CreditScore"]),
         ("gender", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1), ["Gender"]),
-        ("other", "passthrough", FEATURES[3:]),
-    ])
-    return Pipeline([("encode", encoder), ("scale", StandardScaler())])
+        ("other", "passthrough", numeric_features),
+    ]
+    if one_hot_products:
+        transformers.append(
+            ("products", OneHotEncoder(handle_unknown="ignore", sparse_output=False), ["NumOfProducts"]),
+        )
+    return Pipeline([("encode", ColumnTransformer(transformers)), ("scale", StandardScaler())])

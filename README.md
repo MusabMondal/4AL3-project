@@ -58,3 +58,48 @@ On Windows, create the environment with `py -3.12 -m venv .venv`, install with `
 `results-ann-check/` contains a fresh 100-epoch ANN validation run. It is kept separate from the original historical results.
 
 Row-level split manifests and prediction CSVs are included in the local submission package but are intentionally excluded from this GitHub update. Run the commands above to regenerate them locally. GitHub contains summary metrics, model parameters and provenance. The original repository dataset and historical files are preserved.
+
+
+## PyTorch ANN experiment
+
+Use Python 3.12 and install the PyTorch requirements in a virtual environment.
+The PyTorch runs use the same seed-0 split and preprocessing as the milestone.
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r code/requirements-pytorch.txt
+.venv/bin/python code/artificial_neural_network.py --models pytorch-ann --output results-pytorch-port-reproduction
+.venv/bin/python code/artificial_neural_network.py --models pytorch-ann --tune-pytorch --output results-pytorch-tuned-reproduction
+.venv/bin/python code/artificial_neural_network.py --models pytorch-ann --tune-pytorch --one-hot-products --output results-pytorch-products-reproduction
+.venv/bin/python code/artificial_neural_network.py --models pytorch-ensemble --output results-pytorch-ensemble-reproduction
+```
+
+The direct port has two six-unit ReLU layers and trains for 100 epochs with
+batch size 32 and Adam at learning rate 0.001. PyTorch computes binary
+cross-entropy from logits during training and applies the sigmoid for
+predictions. The tuned run compares five configurations using mean average
+precision across three stratified folds of the original 7,000 training rows.
+Each fold fits its own preprocessing. The selected pipeline is refitted on
+all 7,000 rows and evaluated on the same 1,500 validation cases as the Keras
+and XGBoost runs. The product-count experiment uses the same search with
+one-hot encoding for `NumOfProducts`, because churn rates in the milestone
+vary sharply across the product counts. The ensemble averages the predictions
+of five copies of the original topology trained with seeds 0 through 4.
+All four PyTorch runs evaluate validation only.
+
+### Recorded validation results
+
+| Model | Average precision | F1 at 0.50 | ROC AUC |
+| --- | ---: | ---: | ---: |
+| [Original Keras ANN](results/metrics.json) | 0.6945 | 0.5608 | 0.8622 |
+| [XGBoost](results-extension/metrics.json) | 0.6944 | 0.5755 | 0.8627 |
+| [Direct PyTorch port](results-pytorch-port/metrics.json) | 0.6836 | 0.5600 | 0.8531 |
+| [PyTorch architecture search](results-pytorch-tuned/metrics.json) | 0.6836 | 0.5600 | 0.8531 |
+| [PyTorch search with one-hot product count](results-pytorch-products/metrics.json) | 0.6678 | 0.5590 | 0.8536 |
+| [Five-model PyTorch ensemble](results-pytorch-ensemble/metrics.json) | 0.6944 | 0.5814 | 0.8591 |
+
+Both searches selected the original 6-6 hidden layers within their
+respective preprocessing choices. The ensemble achieved the highest F1
+at the shared threshold on this split, with similar average precision
+and lower ROC AUC than the original Keras and XGBoost runs. These are
+validation comparisons from one split.

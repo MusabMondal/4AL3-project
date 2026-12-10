@@ -9,6 +9,8 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.utils.validation import check_is_fitted
 
+from churn_pytorch import PyTorchANNClassifier, PyTorchANNEnsemble
+
 
 class ProbabilisticClassifier(Protocol):
     """Train on transformed data and return two columns ordered as 0, 1."""
@@ -56,6 +58,8 @@ class ANNClassifier(ClassifierMixin, BaseEstimator):
 MODEL_FACTORIES = {
     "majority": lambda seed: DummyClassifier(strategy="prior"),
     "ann": lambda seed: ANNClassifier(random_state=seed),
+    "pytorch-ann": lambda seed: PyTorchANNClassifier(random_state=seed),
+    "pytorch-ensemble": lambda seed: PyTorchANNEnsemble(random_state=seed),
     "random-forest": lambda seed: RandomForestClassifier(n_estimators=200, random_state=seed, n_jobs=2),
     "logistic": lambda seed: LogisticRegression(max_iter=1000, random_state=seed),
     "xgboost": lambda seed: make_xgboost(seed),
